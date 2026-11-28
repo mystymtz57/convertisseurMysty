@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ConvertMysty</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;font-family:system-ui,Segoe UI,sans-serif;color:#f4f4f8;display:flex;flex-direction:column;align-items:center;padding:80px 16px;
+background:radial-gradient(circle at 50% 0,#33235c,#0f0e17 60%)}
+h1{font-size:clamp(2.2rem,6vw,3.6rem)} h1 span{color:#9d7bff}
+p{color:#b4b1c6;margin-top:12px;text-align:center}
+form{margin-top:36px;width:min(760px,100%);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:8px;background:#1c1a2b;border:1px solid #302c47;border-radius:16px}
+input,select,button,.dl{font:inherit;border:0;border-radius:10px;padding:14px}
+input{flex:1 1 260px;background:transparent;color:inherit}
+select{background:#2a2642;color:inherit}
+button,.dl{background:#7c52f4;color:#fff;font-weight:700;cursor:pointer;text-decoration:none}
+button:disabled{opacity:.5;cursor:wait}
+#lignes{width:100%;display:grid;gap:8px}
+.ligne{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:8px;border-bottom:1px solid #302c47}
+#ajouter,.retirer{background:#2a2642}
+.statut{width:100%;padding:0 14px;overflow-wrap:anywhere}
+.statut:empty{display:none}
+progress{width:100%;height:8px;accent-color:#9d7bff}
+.dl{display:inline-block;margin-left:12px;padding:8px 14px}
+.erreur{color:#ff8a8a}
+section{width:min(760px,100%);margin-top:56px;line-height:1.5}
+h2{text-align:center} h3{margin:32px 0 8px}
+section p{text-align:left;margin:0}
+ol{margin-top:20px;padding:0;list-style:none;counter-reset:e;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+li{counter-increment:e;background:#1c1a2b;border:1px solid #302c47;border-radius:16px;padding:16px;color:#b4b1c6}
+li::before{content:counter(e);color:#9d7bff;font-size:1.6rem;font-weight:700}
+li strong{display:block;color:#f4f4f8;margin:4px 0}
+dl{display:grid;grid-template-columns:auto 1fr;gap:8px 20px}
+dt{font-weight:700;color:#9d7bff} dd{color:#b4b1c6}
+li svg{display:block;width:100%;max-width:260px;height:auto;margin:0 auto 10px}
+small{margin-top:48px;color:#77748c;text-align:center}
+</style>
+</head>
+<body>
+<h1>Convert<span>Mysty</span></h1>
+<p>Colle un lien vidéo ou musique, choisis le format, télécharge. Plusieurs à la fois si tu veux.</p>
+<form id="f">
+  <div id="lignes"></div>
+  <button type="button" id="ajouter">+ Ajouter une vidéo</button>
+  <button id="ok">Convertir</button>
+</form>
+<section>
+  <h2>Comment ça fonctionne ?</h2>
+  <ol>
+    <li><svg viewBox="0 0 160 100" role="img" aria-label="Un lien collé dans un champ"><rect width="160" height="100" rx="12" fill="#2a2642"/><rect x="16" y="36" width="128" height="28" rx="8" fill="#0f0e17"/><g fill="none" stroke="#9d7bff" stroke-width="3"><rect x="24" y="45" width="16" height="10" rx="5"/><rect x="34" y="45" width="16" height="10" rx="5"/></g><path d="M58 50H116" stroke="#b4b1c6" stroke-width="4" stroke-linecap="round" stroke-dasharray="14 7"/><path d="M123 41V59" stroke="#fff" stroke-width="2"/></svg><strong>Colle ton lien</strong>Copie l'adresse de la vidéo ou de la musique dans le champ.</li>
+    <li><svg viewBox="0 0 160 100" role="img" aria-label="Choix entre vidéo et musique"><rect width="160" height="100" rx="12" fill="#2a2642"/><rect x="18" y="22" width="56" height="56" rx="10" fill="#7c52f4"/><path d="M38 37L58 50L38 63Z" fill="#fff"/><rect x="86" y="22" width="56" height="56" rx="10" fill="#0f0e17"/><path d="M108 62V38L128 34V58" fill="none" stroke="#9d7bff" stroke-width="4"/><circle cx="102" cy="62" r="7" fill="#9d7bff"/><circle cx="122" cy="58" r="7" fill="#9d7bff"/></svg><strong>Choisis le format</strong>Audio ou vidéo, selon ton besoin.</li>
+    <li><svg viewBox="0 0 160 100" role="img" aria-label="Conversion en cours"><rect width="160" height="100" rx="12" fill="#2a2642"/><g fill="none" stroke="#9d7bff" stroke-width="5" stroke-linecap="round"><path d="M60 38A22 22 0 0 1 100 34"/><path d="M100 48A22 22 0 0 1 60 52"/></g><path d="M105 23L102 40L88 31Z M55 63L58 46L72 55Z" fill="#9d7bff"/><rect x="24" y="76" width="112" height="10" rx="5" fill="#0f0e17"/><rect x="24" y="76" width="74" height="10" rx="5" fill="#7c52f4"/></svg><strong>Convertis</strong>Clique sur « Convertir » et attends la fin de la barre.</li>
+    <li><svg viewBox="0 0 160 100" role="img" aria-label="Fichier téléchargé"><rect width="160" height="100" rx="12" fill="#2a2642"/><g fill="none" stroke="#9d7bff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M80 18V58M62 42L80 60L98 42"/><path d="M42 66V80H118V66"/></g></svg><strong>Télécharge</strong>Clique sur « Télécharger » pour enregistrer le fichier.</li>
+  </ol>
+  <h3>Plusieurs vidéos</h3>
+  <p>Clique sur « + Ajouter une vidéo » pour chaque lien en plus. Chacun a son propre format. 3 conversions tournent en même temps, les autres attendent.</p>
+  <h3>Quel format choisir ?</h3>
+  <dl>
+    <dt>MP3 / MP3 HD</dt><dd>Musique, lisible presque partout (128 ou 320 kbit/s).</dd>
+    <dt>M4A</dt><dd>Audio compact, pratique sur téléphone.</dd>
+    <dt>WAV</dt><dd>Audio non compressé pour le montage, fichier lourd.</dd>
+    <dt>MP4 / HD / 2K</dt><dd>Vidéo jusqu'à 720p, 1080p ou 1440p, selon la source.</dd>
+    <dt>3GP</dt><dd>Petite vidéo pour anciens téléphones.</dd>
+    <dt>FLV</dt><dd>Ancien format Flash.</dd>
+  </dl>
+</section>
+<small>À utiliser uniquement pour tes propres contenus, les contenus libres de droits ou avec autorisation.</small>
+<template id="modele">
+  <div class="ligne">
+    <input type="url" placeholder="https://..." required aria-label="Lien">
+    <select aria-label="Format">
+      <option value="mp3">MP3</option><option value="mp3hd">MP3 HD</option><option value="m4a">M4A</option>
+      <option value="mp4" selected>MP4</option><option value="mp4hd">MP4 HD</option><option value="mp42k">MP4 2K</option>
+      <option value="wav">WAV</option><option value="3gp">3GP</option><option value="flv">FLV</option>
+    </select>
+    <button type="button" class="retirer" aria-label="Retirer">✕</button>
+    <div class="statut" aria-live="polite"></div>
+  </div>
+</template>
+<script>
+const $ = id => document.getElementById(id);
+
+function majRetirer() {
+  const boutons = document.querySelectorAll(".retirer");
+  boutons.forEach(b => b.hidden = boutons.length === 1);
+}
+
+function ajouter() {
+  const ligne = $("modele").content.firstElementChild.cloneNode(true);
+  const dernier = $("lignes").lastElementChild;
+  if (dernier) ligne.querySelector("select").value = dernier.querySelector("select").value;
+  ligne.querySelector(".retirer").onclick = () => { ligne.remove(); majRetirer(); };
+  $("lignes").append(ligne);
+  majRetirer();
+  return ligne;
+}
+ajouter();
+$("ajouter").onclick = () => ajouter().querySelector("input").focus();
+
+async function convertir(ligne) {
+  const statut = ligne.querySelector(".statut");
+  const texte = document.createElement("span");
+  const barre = document.createElement("progress");
+  barre.max = 100;
+  barre.value = 0;
+  texte.textContent = "En attente...";
+  statut.className = "statut";
+  statut.replaceChildren(texte, barre);
+  try {
+    const r = await fetch("/api/convertir", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({url: ligne.querySelector("input").value, format: ligne.querySelector("select").value})
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.erreur);
+    while (true) {
+      await new Promise(ok => setTimeout(ok, 800));
+      const reponse = await fetch("/api/etat/" + d.id);
+      if (!reponse.ok) throw new Error("Conversion introuvable, relance-la.");
+      const s = await reponse.json();
+      if (s.etat === "erreur") throw new Error(s.message);
+      barre.value = s.progression;
+      if (s.progression) texte.textContent = s.progression >= 99 ? "Finalisation..." : "Conversion : " + s.progression + " %";
+      if (s.etat === "termine") {
+        texte.textContent = s.nom;
+        const a = document.createElement("a");
+        a.className = "dl";
+        a.href = "/api/fichier/" + d.id;
+        a.textContent = "Télécharger";
+        statut.replaceChildren(texte, a);
+        return;
+      }
+    }
+  } catch (err) {
+    statut.classList.add("erreur");
+    statut.textContent = err.message;
+  }
+}
+
+$("f").onsubmit = async e => {
+  e.preventDefault();
+  const champs = document.querySelectorAll("#f input, #f select, #f button");
+  champs.forEach(c => c.disabled = true);
+  await Promise.all([...$("lignes").children].map(convertir));
+  champs.forEach(c => c.disabled = false);
+};
+</script>
+</body>
+</html>
