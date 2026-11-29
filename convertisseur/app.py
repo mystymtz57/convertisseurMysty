@@ -13,11 +13,11 @@ from flask import Flask, abort, jsonify, render_template, request, send_file
 app = Flask(__name__)
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 DOSSIER = Path(tempfile.mkdtemp(prefix="convertisseur_"))
-DUREE_CONSERVATION = 3600  # secondes
+DUREE_CONSERVATION = 3600
 jobs = {}
-places = threading.Semaphore(3)  # 3 conversions en parallèle, les autres attendent
+# Une seule conversion à la fois pour limiter la mémoire sur un hébergement gratuit.
+places = threading.Semaphore(1)
 
-# choix: (extension, qualité) ; qualité = kbit/s pour l'audio, hauteur max pour la vidéo
 FORMATS = {
     "mp3": ("mp3", "128"), "mp3hd": ("mp3", "320"), "m4a": ("m4a", "192"),
     "mp4": ("mp4", 720), "mp4hd": ("mp4", 1080), "mp42k": ("mp4", 1440),
@@ -38,15 +38,18 @@ def convertir(job_id, url, choix):
 
 
 def telecharger(job_id, url, choix):
-    job = jobs[job_id]
+    job = jobs.get(job_id)
+    if not job:
+        return
+
     fmt, qualite = FORMATS[choix]
     sortie = DOSSIER / job_id
-    sortie.mkdir()
+    sortie.mkdir(parents=True, exist_ok=True)
 
     def progression(d):
         total = d.get("total_bytes") or d.get("total_bytes_estimate")
-        if d["status"] == "downloading" and total:
-            job["progression"] = min(99, int(d["downloaded_bytes"] * 100 / total))
+        if d.get("status") == "downloading" and total:
+            job["progression"] = min(99, int(d.get("downloaded_bytes", 0) * 100 / total))
 
     options = {
         "outtmpl": str(sortie / "%(title).100B.%(ext)s"),
@@ -55,7 +58,11 @@ def telecharger(job_id, url, choix):
         "progress_hooks": [progression],
         "quiet": True,
         "no_warnings": True,
+        "socket_timeout": 30,
+        "retries": 3,
+        "fragment_retries": 3,
     }
+
     if fmt in ("mp3", "m4a", "wav"):
         options["format"] = "bestaudio/best"
         extraction = {"key": "FFmpegExtractAudio", "preferredcodec": fmt}
@@ -78,10 +85,19 @@ def telecharger(job_id, url, choix):
             ydl.download([url])
         fichiers = list(sortie.glob(f"*.{fmt}"))
         if not fichiers:
-            raise RuntimeError("Aucun fichier produit.")
+            raise RuntimeError("Aucun fichier compatible n'a été généré.")
         job.update(etat="termine", progression=100, fichier=fichiers[0])
     except Exception as e:
-        job.update(etat="erreur", message=str(e).replace("ERROR: ", "")[:300])
+        message = str(e).replace("ERROR: ", "").strip()
+        bas = message.lower()
+        if "sign in to confirm" in bas or "not a bot" in bas or "http error 403" in bas:
+            message = (
+                "Le site source refuse la requête depuis l'hébergement du convertisseur "
+                "(protection anti-robot ou accès refusé). Ce blocage vient du site distant "
+                "et ne peut pas être corrigé de façon garantie par le convertisseur. "
+                "Essaie un autre lien ou un contenu que tu peux télécharger légalement."
+            )
+        job.update(etat="erreur", message=message[:500])
 
 
 @app.get("/")
@@ -94,11 +110,14 @@ def demarrer():
     nettoyer()
     data = request.get_json(silent=True) or {}
     url = str(data.get("url", "")).strip()
-    choix = str(data.get("format"))
-    if urlparse(url).scheme not in ("http", "https"):
-        return jsonify(erreur="Colle un lien valide (http ou https)."), 400
+    choix = str(data.get("format", ""))
+    parsed = urlparse(url)
+
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        return jsonify(erreur="Colle un lien valide commençant par http:// ou https://."), 400
     if choix not in FORMATS:
         return jsonify(erreur="Format invalide."), 400
+
     job_id = uuid.uuid4().hex
     jobs[job_id] = {"etat": "en_cours", "progression": 0, "cree": time.time()}
     threading.Thread(target=convertir, args=(job_id, url, choix), daemon=True).start()
@@ -119,11 +138,10 @@ def etat(job_id):
 @app.get("/api/fichier/<job_id>")
 def fichier(job_id):
     job = jobs.get(job_id)
-    if not job or job["etat"] != "termine":
+    if not job or job["etat"] != "termine" or not job.get("fichier"):
         abort(404)
     return send_file(job["fichier"], as_attachment=True)
 
 
 if __name__ == "__main__":
-    # Accessible uniquement depuis ce PC
     app.run(host="127.0.0.1", port=5000)
