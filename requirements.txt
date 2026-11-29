@@ -1,0 +1,5 @@
+flask
+gunicorn
+yt-dlp[default,deno]
+curl-cffi
+imageio-ffmpeg
