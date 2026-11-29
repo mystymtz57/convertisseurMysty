@@ -19,7 +19,7 @@ try:
 except ImportError:
     _IMPERSONATE = None
 
-app = Flask(__name__)
+app = Flask(__name__, template_folder=str(Path(__file__).parent))
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 DOSSIER = Path(tempfile.mkdtemp(prefix="convertisseur_"))
 DUREE_CONSERVATION = 3600
@@ -90,13 +90,13 @@ def telecharger(job_id, url, choix):
         "socket_timeout": 30,
         "retries": 3,
         "fragment_retries": 3,
-        # YouTube bloque souvent les IP de datacenter (Render) via le client
-        # "web" ; android/ios/tv passent généralement sans vérification.
-        "extractor_args": {"youtube": {"player_client": ["android", "ios", "tv", "web"]}},
     }
     cookiefile = fichier_cookies()
     if cookiefile:
         options["cookiefile"] = cookiefile
+    proxy = os.environ.get("PROXY_URL")
+    if proxy:
+        options["proxy"] = proxy
     if _IMPERSONATE:
         options["impersonate"] = _IMPERSONATE
 
